@@ -1,0 +1,55 @@
+services:
+  frontend:
+    image: nginx:1.28.0-alpine
+    ports:
+      - "127.0.0.1:${LAB2_PORT:-8080}:8080"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./lab2-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - edge
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  backend:
+    image: notes-lab2:good
+    build:
+      context: .
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: notes_db
+      DB_USER: notes_user
+      DB_PASSWORD: ${LAB2_DB_PASSWORD:-local-lab2-password}
+    networks:
+      - edge
+      - data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16.11-alpine
+    environment:
+      POSTGRES_DB: notes_db
+      POSTGRES_USER: notes_user
+      POSTGRES_PASSWORD: ${LAB2_DB_PASSWORD:-local-lab2-password}
+    volumes:
+      - notes-data:/var/lib/postgresql/data
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/01-notes.sql:ro
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "notes_user", "-d", "notes_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+networks:
+  edge: {}
+  data:
+    internal: true
+
+volumes:
+  notes-data: {}

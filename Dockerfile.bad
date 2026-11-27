@@ -1,0 +1,9 @@
+FROM python:3.12
+WORKDIR /app
+
+# Широкое копирование инвалидирует установку зависимостей при правке приложения.
+COPY . .
+RUN pip install -r requirements-docker.txt
+
+EXPOSE 8000
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--access-logfile", "-", "backend.app:app"]
