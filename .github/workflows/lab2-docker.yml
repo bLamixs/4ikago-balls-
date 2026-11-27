@@ -1,0 +1,53 @@
+name: Lab 2 Docker verification
+
+on:
+  push:
+    branches: [Lab-2]
+    paths-ignore: ['lab2_report.md']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build images and check the Compose stack
+        shell: bash
+        env:
+          LAB2_SCREENSHOTS_DIR: ${{ github.workspace }}/evidence
+        run: |
+          mkdir -p evidence
+          bash check_lab2.sh 2>&1 | tee evidence/check.log
+      - name: Capture verification output
+        if: always()
+        run: |
+          if [ ! -s evidence/check.log ]; then
+            exit 0
+          fi
+          python - <<'PY'
+          from html import escape
+          from pathlib import Path
+
+          log = Path('evidence/check.log').read_text(errors='replace')
+          page = """
+          <!doctype html><meta charset="utf-8"><title>Lab 2 Docker verification</title>
+          <style>
+          body { margin: 32px; background: #111827; color: #e5e7eb; }
+          pre { font: 17px/1.45 monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+          </style>
+          """
+          Path('evidence/check.html').write_text(page + '<pre>' + escape(log) + '</pre>')
+          PY
+          google-chrome --headless --no-sandbox --disable-dev-shm-usage \
+            --window-size=1480,1600 --screenshot="$PWD/evidence/docker-checks.png" \
+            "file://$PWD/evidence/check.html" >/dev/null 2>&1
+          rm evidence/check.html
+      - name: Upload logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab2-docker-evidence
+          path: evidence/
