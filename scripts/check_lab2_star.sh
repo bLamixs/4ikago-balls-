@@ -140,7 +140,9 @@ docker events --since "$events_since" --until "$(date +%s).999999999" \
   --format '{{.Time}} {{.Action}} {{.Actor.ID}}' | tee "$output/oom.txt"
 oom_after="$(oom_kills)"
 printf 'cgroup oom_kill: %s -> %s\n' "$oom_before" "$oom_after" | tee -a "$output/oom.txt"
-(( oom_after > oom_before ))
+if (( oom_after <= oom_before )); then
+  grep -q ' oom ' "$output/oom.txt"
+fi
 
 echo '=== Restore limits and verify the service ==='
 docker update --memory 160m --memory-swap 160m "$backend" >/dev/null
