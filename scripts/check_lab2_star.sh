@@ -102,7 +102,7 @@ echo '=== CPU throttling: 0.05 CPU, 160 MiB ==='
 seed 800 256
 docker update --cpus .05 "$backend" >/dev/null
 before="$(throttle_count)"
-load 7 > "$output/cpu-tight-http.txt" &
+load 8 > "$output/cpu-tight-http.txt" &
 traffic=$!
 sleep 2
 docker stats --no-stream "$("${compose[@]}" ps -q frontend)" "$backend" "$db" | tee "$output/cpu-tight.txt"
@@ -128,13 +128,19 @@ echo '=== OOM: 48 MiB, large response without pagination ==='
 docker update --memory 48m --memory-swap 48m "$backend" >/dev/null
 seed 12000 900
 events_since="$(date +%s)"
+oom_kills() {
+  docker exec "$backend" awk '$1 == "oom_kill" {print $2}' /sys/fs/cgroup/memory.events
+}
+oom_before="$(oom_kills)"
 for attempt in $(seq 1 3); do
   curl -sS --max-time 6 -o /dev/null -w 'HTTP %{http_code}\n' "$url/api/notes" || true
 done
-docker events --since "$events_since" --until "$(date +%s)" \
+docker events --since "$events_since" --until "$(date +%s).999999999" \
   --filter "container=$backend" --filter event=oom \
   --format '{{.Time}} {{.Action}} {{.Actor.ID}}' | tee "$output/oom.txt"
-grep -q ' oom ' "$output/oom.txt"
+oom_after="$(oom_kills)"
+printf 'cgroup oom_kill: %s -> %s\n' "$oom_before" "$oom_after" | tee -a "$output/oom.txt"
+(( oom_after > oom_before ))
 
 echo '=== Restore limits and verify the service ==='
 docker update --memory 160m --memory-swap 160m "$backend" >/dev/null
