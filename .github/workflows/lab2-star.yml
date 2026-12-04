@@ -1,0 +1,28 @@
+name: Lab 2 star - Compose recovery
+
+on:
+  push:
+    branches: [Lab-2-star]
+    paths-ignore: ['lab2_star_report.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Run Docker recovery and resource checks
+        shell: bash
+        run: |
+          mkdir -p evidence
+          bash scripts/check_lab2_star.sh evidence 2>&1 | tee evidence/check.log
+      - name: Save results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lab2-star-evidence
+          path: evidence/
