@@ -1,5 +1,6 @@
 import logging
 import os
+from contextlib import closing
 from pathlib import Path
 
 import psycopg2
@@ -23,6 +24,7 @@ INSTANCE_ID = os.getenv("INSTANCE_ID", "unknown")
 def get_db_connection():
     return psycopg2.connect(
         host=os.getenv("DB_HOST", "127.0.0.1"),
+        connect_timeout=2,
         port=os.getenv("DB_PORT", "5432"),
         dbname=os.getenv("DB_NAME", "notes_db"),
         user=os.getenv("DB_USER", "notes_user"),
@@ -44,6 +46,18 @@ def health():
     return response
 
 
+@app.get("/ready")
+def readiness():
+    try:
+        with closing(get_db_connection()) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1 FROM notes LIMIT 1")
+    except psycopg2.Error:
+        return jsonify({"status": "unavailable"}), 503
+
+    return jsonify({"status": "ready"})
+
+
 @app.get("/")
 def index():
     return send_from_directory(FRONTEND_DIR, "index.html")
@@ -62,7 +76,7 @@ def frontend_css():
 @app.get("/api/notes")
 def get_notes():
     try:
-        with get_db_connection() as connection:
+        with closing(get_db_connection()) as connection, connection:
             with connection.cursor() as cursor:
                 cursor.execute(
                     """
@@ -109,7 +123,7 @@ def create_note():
     text = text.strip()
 
     try:
-        with get_db_connection() as connection:
+        with closing(get_db_connection()) as connection, connection:
             with connection.cursor() as cursor:
                 cursor.execute(
                     """
