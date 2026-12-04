@@ -125,20 +125,20 @@ after="$(throttle_count)"
 printf 'nr_throttled: %s -> %s (delta %s)\n' "$before" "$after" "$((after - before))" | tee -a "$output/stable.txt"
 
 echo '=== OOM: 48 MiB, large response without pagination ==='
-docker update --memory 48m --memory-swap 48m "$backend" >/dev/null
 seed 12000 900
-events_since="$(date +%s)"
 oom_kills() {
   docker exec "$backend" awk '$1 == "oom_kill" {print $2}' /sys/fs/cgroup/memory.events
 }
 oom_before="$(oom_kills)"
+events_since="$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)"
+docker update --memory 48m --memory-swap 48m "$backend" >/dev/null
 for attempt in $(seq 1 3); do
   curl -sS --max-time 6 -o /dev/null -w 'HTTP %{http_code}\n' "$url/api/notes" || true
 done
 docker events --since "$events_since" --until "$(date +%s).999999999" \
   --filter "container=$backend" --filter event=oom \
   --format '{{.Time}} {{.Action}} {{.Actor.ID}}' | tee "$output/oom.txt"
-oom_after="$(oom_kills)"
+oom_after="$(oom_kills 2>/dev/null || echo 0)"
 printf 'cgroup oom_kill: %s -> %s\n' "$oom_before" "$oom_after" | tee -a "$output/oom.txt"
 if (( oom_after <= oom_before )); then
   grep -q ' oom ' "$output/oom.txt"
