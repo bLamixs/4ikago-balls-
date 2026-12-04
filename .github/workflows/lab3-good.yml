@@ -30,9 +30,11 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - name: Test application
+        shell: bash
         run: |
+          mkdir -p evidence
           python -m pip install -r backend/requirements.txt
-          python -m unittest discover -s backend -p test_notes.py -v
+          python -m unittest discover -s backend -p test_notes.py -v 2>&1 | tee evidence/tests.log
       - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
       - name: Set image name
         shell: bash
@@ -64,7 +66,13 @@ jobs:
             "HIGH: \(map(select(.Severity == "HIGH")) | length)",
             "CRITICAL: \(map(select(.Severity == "CRITICAL")) | length)"' evidence/trivy.json |
             tee evidence/trivy-summary.txt | tee -a "$GITHUB_STEP_SUMMARY"
-          jq -e 'all(.Results[]?.Vulnerabilities[]?; .Severity != "CRITICAL")' evidence/trivy.json
+          jq -r '.Results[]? | .Target as $target | .Vulnerabilities[]? |
+            select(.Severity == "CRITICAL") | [$target,.VulnerabilityID,.PkgName,.InstalledVersion,(.FixedVersion // "")] |
+            @tsv' evidence/trivy.json | tee evidence/trivy-critical.tsv
+          if [[ -s evidence/trivy-critical.tsv ]]; then
+            echo '::error::Trivy found CRITICAL vulnerabilities. Publication blocked.'
+            exit 1
+          fi
       - name: Publish scanned image
         if: github.ref_name == 'Lab-3' || github.ref_name == 'Lab-3-star'
         id: publish
