@@ -23,3 +23,18 @@ bash scripts/check_lab2_star.sh evidence
 ```
 
 Скрипт использует Linux с Docker Compose v2 и cgroup v2. Он запускает отдельный Compose-проект с временной базой и слушает только `127.0.0.1:18082`. В Actions журнал, данные восстановления и измерения сохраняются в артефакт `lab2-star-evidence`.
+
+## Результаты
+
+В [успешном прогоне](https://github.com/bLamixs/4ikago-balls-/actions/runs/47403601797) после остановки процесса PostgreSQL API вернул HTTP 500. Docker поднял тот же контейнер, `RestartCount` вырос с 0 до 1. Flask продолжил работу в том же контейнере и снова прочитал заметку через nginx.
+
+| Лимит Flask | Успешные запросы за 8 с | Периоды троттлинга | CPU по docker stats | Память по docker stats |
+| --- | ---: | ---: | ---: | ---: |
+| 0,05 CPU и 160 МиБ | 56 | 93 | 5,02% | 46,85 МиБ |
+| 0,75 CPU и 160 МиБ | 817 | 11 | 53,26% | 40,42 МиБ |
+
+При 48 МиБ запросы на большой набор заметок вернули HTTP 502. Docker записал три события `oom`, а `oom_kill` вырос с 0 до 3. После возвращения лимита 160 МиБ запрос снова вернул HTTP 200.
+
+[Журнал, исходный docker stats и результаты проверок](https://github.com/bLamixs/4ikago-balls-/actions/runs/47403601797/artifacts/15878387367).
+
+![Вывод GitHub Actions для восстановления, CPU и OOM](lab2-star-evidence.png)
