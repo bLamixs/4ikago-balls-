@@ -1,5 +1,4 @@
-ARG PYTHON_BASE=python:3.12.16-slim-bookworm
-FROM ${PYTHON_BASE} AS build
+FROM python:3.12.16-alpine3.24 AS build
 WORKDIR /app
 
 COPY backend/requirements.txt backend/requirements.txt
@@ -7,11 +6,11 @@ COPY requirements-docker.txt .
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir -r requirements-docker.txt
 
-FROM ${PYTHON_BASE}
+FROM python:3.12.16-alpine3.24
 ENV PATH="/opt/venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 
-RUN groupadd --system app && useradd --system --gid app --no-create-home app
+RUN apk upgrade --no-cache && addgroup -S app && adduser -S -G app -H app
 COPY --from=build /opt/venv /opt/venv
 COPY backend/app.py backend/app.py
 COPY frontend/ frontend/
