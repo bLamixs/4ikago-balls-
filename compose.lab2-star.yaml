@@ -1,0 +1,27 @@
+services:
+  frontend:
+    restart: unless-stopped
+    cpus: 0.25
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+  backend:
+    restart: unless-stopped
+    cpus: ${LAB2_BACKEND_CPUS:-0.75}
+    mem_limit: ${LAB2_BACKEND_MEMORY:-160m}
+    memswap_limit: ${LAB2_BACKEND_MEMORY:-160m}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    restart: unless-stopped
+    cpus: 0.75
+    mem_limit: 256m
