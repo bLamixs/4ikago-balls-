@@ -1,0 +1,19 @@
+name: Lab 3 - bad pipeline
+
+on:
+  push:
+    branches: [Lab-3]
+    paths: ['.github/workflows/lab3-bad.yml']
+  workflow_dispatch:
+
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start directly
+        run: |
+          docker build --no-cache -t notes-lab3:latest .
+          docker pull postgres:16.11-alpine
+          docker pull nginx:1.28.0-alpine
+          bash scripts/deploy_lab3.sh notes-lab3:latest latest
