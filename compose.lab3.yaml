@@ -1,0 +1,5 @@
+services:
+  backend:
+    image: ${LAB3_IMAGE:?set LAB3_IMAGE}
+    environment:
+      INSTANCE_ID: ${LAB3_RELEASE:?set LAB3_RELEASE}

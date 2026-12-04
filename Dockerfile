@@ -1,4 +1,5 @@
-FROM python:3.12.16-slim-bookworm AS build
+ARG PYTHON_BASE=python:3.12.16-slim-bookworm
+FROM ${PYTHON_BASE} AS build
 WORKDIR /app
 
 COPY backend/requirements.txt backend/requirements.txt
@@ -6,7 +7,7 @@ COPY requirements-docker.txt .
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir -r requirements-docker.txt
 
-FROM python:3.12.16-slim-bookworm
+FROM ${PYTHON_BASE}
 ENV PATH="/opt/venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 
