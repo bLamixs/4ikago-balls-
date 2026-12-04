@@ -32,6 +32,6 @@
 
 Финальный прогон получил HTTP 200 от `/api/whoami` и `/api/notes`. В [архиве прогона](https://github.com/bLamixs/4ikago-balls-/actions/runs/47403264036/artifacts/15878441940) сохранены `tests.log`, `trivy.json`, `trivy-summary.txt`, digest опубликованного образа и `deploy.log` с ответами curl.
 
-![Красный прогон: вывод падающего теста](lab3-red-test.png)
+![Красный прогон GitHub Actions: тест упал, публикация и деплой пропущены](lab3-red-run.jpg)
 
-![Зелёный прогон: тесты, результаты Trivy, образ из GHCR и HTTP 200](lab3-green.png)
+![Зелёный прогон GitHub Actions: тесты, Trivy, публикация в GHCR и деплой с HTTP 200](lab3-green-run.jpg)
