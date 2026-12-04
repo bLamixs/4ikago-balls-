@@ -1,4 +1,4 @@
-ARG PYTHON_BASE=python:3.12.16-slim-bookworm
+ARG PYTHON_BASE=python:3.12.0-bookworm
 FROM ${PYTHON_BASE} AS build
 WORKDIR /app
 
