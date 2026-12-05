@@ -364,3 +364,6 @@ ALTER USER notes_user WITH PASSWORD 'notes_password';
 ```
 
 Эту SQL-команду нужно выполнить в `psql` под PostgreSQL-суперпользователем.
+
+## Фото работающей лабы
+Для того, чтобы не захламлять READ.ME фото, мы создали отдельную директорию с фото [docs/screenshots](docs/screenshots/).
