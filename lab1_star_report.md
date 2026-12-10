@@ -7,17 +7,27 @@
 
 Маршрут `/admin/` защищён HTTP Basic Authentication. Инструкция предлагает фиксированные демонстрационные реквизиты, а сценарий GitHub Actions создаёт с ними файл `htpasswd` для тестового окружения. Если перенести эти реквизиты на доступный извне стенд, знание опубликованного пароля даст доступ к административной странице. Доступность конкретного развёртывания и его действующие настройки этим аудитом не установлены. [Конфигурация nginx](https://github.com/bLamixs/4ikago-balls-/blob/Lab-1/nginx/sites-available/lab1.conf#L137-L144) · [Инструкция](https://github.com/bLamixs/4ikago-balls-/blob/Lab-1/README_LAB1.md#L137-L154) · [GitHub Actions](https://github.com/bLamixs/4ikago-balls-/blob/Lab-1/.github/workflows/lab1-integration.yml#L54-L56)
 
+![Запрос к /admin/ без авторизации (401)](docs/screenshots/10-admin-no-entry.png)
+![Запрос к /admin/ с паролем (200)](docs/screenshots/11-admin-with-pass.png)
+
 Для доступного извне стенда следует задавать отдельный пароль при развёртывании и хранить демонстрационную учётную запись только в изолированном окружении. [Документация nginx по Basic Authentication](https://nginx.org/en/docs/http/ngx_http_auth_basic_module.html)
 
 ## 2. Чтение и запись заметок без аутентификации
 
 nginx проксирует `/api/` в Flask. Обработчик GET возвращает общий список заметок, а POST проверяет формат и непустоту текста, после чего пишет в PostgreSQL. В этих маршрутах отсутствует проверка пользователя. Если сервис должен хранить личные заметки, любой клиент с доступом к виртуальному хосту сможет читать и пополнять общий список. Для учебной демонстрации общий список может быть ожидаемым поведением. [Маршрут nginx](https://github.com/bLamixs/4ikago-balls-/blob/Lab-1/nginx/sites-available/lab1.conf#L147-L166) · [Обработчики Flask](https://github.com/bLamixs/4ikago-balls-/blob/Lab-1/backend/app.py#L62-L131)
 
+![Чтение списка без авторизации](docs/screenshots/16-read-no-entry.png)
+![Создание заметки без авторизации (201 Created)](docs/screenshots/12-created.png)
+![Новая заметка в общем списке](docs/screenshots/15-list-with-new-note.png)
+
 Для приватных заметок следует проверять сессию пользователя в API и ограничивать чтение и запись его собственными данными.
 
 ## 3. Раскрытие идентификаторов экземпляров Flask
 
 `/health` и `/api/whoami` возвращают идентификатор обслужившего запрос экземпляра. Тот же идентификатор включён в ответы API заметок. Это помогает показать балансировку в обычной ЛР 1. При внешнем развёртывании значения раскрывают детали работы пула посетителям. [Маршруты nginx](https://github.com/bLamixs/4ikago-balls-/blob/Lab-1/nginx/sites-available/lab1.conf#L147-L182) · [Диагностика Flask](https://github.com/bLamixs/4ikago-balls-/blob/Lab-1/backend/app.py#L33-L44) · [Ответы API](https://github.com/bLamixs/4ikago-balls-/blob/Lab-1/backend/app.py#L76-L86)
+
+![Идентификатор backend в ответе /health](docs/screenshots/13-endpoint-health-1.png)
+![Идентификатор backend в ответе /health (вторая часть вывода)](docs/screenshots/14-endpoint-health-2.png)
 
 В публичном окружении сведения об экземплярах можно оставить в журналах и внутренних диагностических маршрутах, а внешний ответ о состоянии сервиса ограничить общим статусом.
 
