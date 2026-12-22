@@ -1,0 +1,10 @@
+assets
+static
+admin
+login
+backup
+api
+images
+robots.txt
+flag.txt
+index.html
